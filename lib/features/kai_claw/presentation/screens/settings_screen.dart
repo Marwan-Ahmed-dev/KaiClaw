@@ -1,17 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kaiclaw/core/constants/app_constants.dart';
-import 'package:url_launcher/url_launcher.dart'; // Need to add to pubspec.yaml
-
-// NOTE: url_launcher is required for this screen.
-// Add to pubspec.yaml under dependencies:
-// url_launcher: ^6.2.5
+import 'package:url_launcher/url_launcher.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final webhookConfigured = AppConstants.isWebhookConfigured;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
@@ -19,7 +17,6 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16.0),
         children: [
-          // Section for Webhook Configuration
           Card(
             margin: const EdgeInsets.only(bottom: 16.0),
             child: Padding(
@@ -32,33 +29,38 @@ class SettingsScreen extends ConsumerWidget {
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 10),
-                  Text('Current Webhook URL: ${AppConstants.webhookUrl}'),
+                  Text(
+                    webhookConfigured
+                        ? 'Webhook URL is configured at build time (KAIOWA_WEBHOOK_URL).'
+                        : 'Webhook URL is not set. Rebuild with --dart-define=KAIOWA_WEBHOOK_URL=<your URL> before chat, commands, uploads, or recordings will work.',
+                  ),
                   const SizedBox(height: 10),
                   ElevatedButton.icon(
                     icon: const Icon(Icons.link),
                     label: const Text('Open Webhook URL'),
-                    onPressed: () async {
-                      final url = Uri.parse(AppConstants.webhookUrl);
-                      if (await canLaunchUrl(url)) {
-                        await launchUrl(url);
-                      } else {
-                        // Handle error, e.g., show a snackbar
-                        if (context.mounted) {
-                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Could not launch ${AppConstants.webhookUrl}')),
-                          );
-                        }
-                      }
-                    },
+                    onPressed: webhookConfigured
+                        ? () async {
+                            final url = Uri.parse(AppConstants.webhookUrl.trim());
+                            if (await canLaunchUrl(url)) {
+                              await launchUrl(url, mode: LaunchMode.externalApplication);
+                            } else if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Could not open the configured webhook URL.'),
+                                ),
+                              );
+                            }
+                          }
+                        : null,
                   ),
                   const SizedBox(height: 10),
-                  const Text('Note: To change the webhook URL, you need to edit the app_constants.dart file directly and rebuild the application.'),
+                  const Text(
+                    'The webhook URL is provided via --dart-define=KAIOWA_WEBHOOK_URL when you build or run the app. It is not edited in source code.',
+                  ),
                 ],
               ),
             ),
           ),
-
-          // Placeholder for other settings
           Card(
             margin: const EdgeInsets.only(bottom: 16.0),
             child: Padding(
@@ -73,12 +75,13 @@ class SettingsScreen extends ConsumerWidget {
                   const SizedBox(height: 10),
                   SwitchListTile(
                     title: const Text('Enable Dark Mode (Coming Soon)'),
-                    value: false, // Placeholder for actual state
+                    value: false,
                     onChanged: (bool value) {
-                      // TODO: Implement dark mode toggle
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                           const SnackBar(content: Text('Dark mode feature is not yet implemented.')),
+                          const SnackBar(
+                            content: Text('Dark mode feature is not yet implemented.'),
+                          ),
                         );
                       }
                     },
@@ -93,7 +96,9 @@ class SettingsScreen extends ConsumerWidget {
                         applicationVersion: '1.0.0',
                         applicationLegalese: '© 2024 KaiClaw Team',
                         children: [
-                          const Text('This application allows you to control the Kaiowa AI assistant via webhooks.'),
+                          const Text(
+                            'This application allows you to control the Kaiowa AI assistant via webhooks.',
+                          ),
                         ],
                       );
                     },

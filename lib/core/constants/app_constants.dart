@@ -1,3 +1,10 @@
 class AppConstants {
-  static const String webhookUrl = 'https://hooks.kilosessions.ai/inbound/user/cb783531-709a-4b07-9b8d-10bf06a76e4d/claw-699d4eea28184d8c84074a757ccffedb';
+  /// Webhook endpoint supplied at build time via
+  /// `--dart-define=KAIOWA_WEBHOOK_URL=...`.
+  ///
+  /// A webhook URL was previously hardcoded in this repository and exposed in
+  /// git history; anyone who had access to that value must rotate the endpoint.
+  static const String webhookUrl = String.fromEnvironment('KAIOWA_WEBHOOK_URL');
+
+  static bool get isWebhookConfigured => webhookUrl.trim().isNotEmpty;
 }
