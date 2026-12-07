@@ -19,11 +19,23 @@ class KaiClawRemoteDataSourceImpl implements KaiClawRemoteDataSource {
 
   KaiClawRemoteDataSourceImpl({required this.client, required this.uuid});
 
+  void _requireWebhookUrl() {
+    if (!AppConstants.isWebhookConfigured) {
+      throw const ServerFailure(
+        message:
+            'Webhook URL is not configured. Rebuild the app with --dart-define=KAIOWA_WEBHOOK_URL=<your webhook URL>.',
+      );
+    }
+  }
+
+  Uri get _webhookUri => Uri.parse(AppConstants.webhookUrl.trim());
+
   @override
   Future<MessageModel> sendMessage(String text) async {
+    _requireWebhookUrl();
     try {
       final response = await client.post(
-        Uri.parse(AppConstants.webhookUrl),
+        _webhookUri,
         headers: {'Content-Type': 'application/json'},
         body: json.encode({'message': text, 'type': 'chat'}),
       ).timeout(const Duration(seconds: 10)); // Added timeout
@@ -59,9 +71,10 @@ class KaiClawRemoteDataSourceImpl implements KaiClawRemoteDataSource {
 
   @override
   Future<void> sendCommand(String commandType) async {
+    _requireWebhookUrl();
     try {
       final response = await client.post(
-        Uri.parse(AppConstants.webhookUrl),
+        _webhookUri,
         headers: {'Content-Type': 'application/json'},
         body: json.encode({'command': commandType, 'type': 'command'}),
       ).timeout(const Duration(seconds: 10)); // Added timeout
@@ -80,6 +93,7 @@ class KaiClawRemoteDataSourceImpl implements KaiClawRemoteDataSource {
 
   @override
   Future<void> uploadFile(String fileName, List<int> bytes) async {
+    _requireWebhookUrl();
     try {
       // In a real scenario, you would typically use multipart/form-data for file uploads
       // or send a Base64 encoded string if the webhook expects it.
@@ -87,7 +101,7 @@ class KaiClawRemoteDataSourceImpl implements KaiClawRemoteDataSource {
       // Kaiowa will need to handle this structured data and potentially request the file itself
       // or receive it as part of the initial payload (Base64).
       final response = await client.post(
-        Uri.parse(AppConstants.webhookUrl),
+        _webhookUri,
         headers: {'Content-Type': 'application/json'},
         body: json.encode({
           'command': 'upload_file',
@@ -112,10 +126,11 @@ class KaiClawRemoteDataSourceImpl implements KaiClawRemoteDataSource {
 
   @override
   Future<void> recordAudio(String fileName, List<int> bytes) async {
+    _requireWebhookUrl();
     try {
       // Similar to file upload, audio content could be sent as Base64 or multipart.
       final response = await client.post(
-        Uri.parse(AppConstants.webhookUrl),
+        _webhookUri,
         headers: {'Content-Type': 'application/json'},
         body: json.encode({
           'command': 'record_audio',
